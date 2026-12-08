@@ -79,10 +79,13 @@
     const giveaway = mask(h.s[0]) !== h.s[0] || mask(h.s[1]) !== h.s[1];
     const href = h.a ? escHTML(h.a) : "";
     const am = (final || !giveaway) ? `<div class="am"><a class="am-text" href="${href}" target="_blank" rel="noopener"${href ? "" : " hidden"}>Listen on Apple Music</a><a class="am-badge" href="${href}" target="_blank" rel="noopener" tabindex="-1" aria-hidden="true"${href ? "" : " hidden"}><img src="apple-music-badge.svg" alt="" height="24"></a></div>` : "";
+    const bars = Array.from({ length: 26 }, (_, i) => `<span style="height:${6 + (h.s[0].charCodeAt(i % h.s[0].length) * 7 + i * 5) % 19}px"></span>`).join("");
     const under = `<div class="val song">${t}</div><div class="sub artist">${ar}</div>${am}`;
-    face.innerHTML = `<div class="cap">Team song</div><button class="play small" type="button" aria-label="Play the team song"><svg viewBox="0 0 64 64" aria-hidden="true"><circle class="track" cx="32" cy="32" r="29"/><circle class="prog" cx="32" cy="32" r="29" pathLength="100"/><path class="i-play" d="M25 19L47 32L25 45Z"/><path class="i-pause" d="M24 20H30V44H24ZM34 20H40V44H34Z"/></svg></button>${under}`;
-    const btn = face.querySelector(".play");
-    if (final) { btn.classList.toggle("playing", !audio.paused); btn.style.setProperty("--p", audio.currentTime ? progress().toFixed(1) : 0); }
+    face.innerHTML = `<div class="cap">Team song</div><div class="pbp"><button class="play small" type="button" aria-label="Play the team song"><svg viewBox="0 0 64 64" aria-hidden="true"><circle class="track" cx="32" cy="32" r="29"/><circle class="prog" cx="32" cy="32" r="29" pathLength="100"/><path class="i-play" d="M25 19L47 32L25 45Z"/><path class="i-pause" d="M24 20H30V44H24ZM34 20H40V44H34Z"/></svg></button><div class="wavebox"><div class="wave">${bars}</div><div class="wave fill">${bars}</div><span class="tm">0:00 / 0:30</span></div></div>${under}`;
+    const btn = face.querySelector(".play"), tm = face.querySelector(".tm");
+    const setP = v => { btn.style.setProperty("--p", v); face.style.setProperty("--p", v); };   // ring + waveform fill
+    const fmt = s => `0:${String(Math.min(30, Math.floor(s))).padStart(2, "0")} / 0:30`;
+    if (final) { btn.classList.toggle("playing", !audio.paused); setP(audio.currentTime ? progress().toFixed(1) : 0); if (tm) tm.textContent = fmt(audio.currentTime || 0); }
     // Missing track link? Ask the iTunes search (same search the preview comes from) and use its trackViewUrl.
     const setLinks = u => face.querySelectorAll(".am a").forEach(el => { el.href = u; el.hidden = false; });
     if (!h.a && (final || !giveaway)) lookupPreview(h.s[0], h.s[1]).then(r => { if (r && r.trackViewUrl) setLinks(r.trackViewUrl); });
@@ -97,8 +100,8 @@
     };
     audio.onplay = () => btn.classList.add("playing");
     audio.onpause = () => btn.classList.remove("playing");
-    audio.onended = () => { btn.classList.remove("playing"); btn.style.setProperty("--p", 0); };
-    audio.ontimeupdate = () => btn.style.setProperty("--p", progress().toFixed(1));
+    audio.onended = () => { btn.classList.remove("playing"); setP(0); if (tm) tm.textContent = fmt(0); };
+    audio.ontimeupdate = () => { setP(progress().toFixed(1)); if (tm) tm.textContent = fmt(audio.currentTime); };
     audio.onerror = () => { if (audio.getAttribute("src")) recover(); };
   }
 
@@ -210,6 +213,14 @@
   }
   window.__b4sync = syncBg;
 
+  // The guessed team's own colour, used as a stripe on its row (dark colours fall back to the next one so they show on black).
+  const teamAccent = t => { const L = c => { const v = [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16) / 255); return .2126 * v[0] + .7152 * v[1] + .0722 * v[2]; }; return [t.c1, t.c2, t.c3].find(c => L(c) > .12) || "#ffffff"; };
+  // Scorebug: guesses left plus one pip per guess (white = used, green = right team, yellow = right sport).
+  function updateBug() {
+    $("bug-left").textContent = Math.max(0, MAX - guesses.length);
+    [...$("pips").children].forEach((p, i) => { const gname = guesses[i], t = gname && pool.find(x => x.name === gname); p.className = !gname ? "" : gname === answer ? "ok" : t.sport === sport ? "close" : "used"; });
+    $("gl-count").textContent = `${guesses.length} / ${MAX}`;
+  }
   let fresh = false;   // true only right after a guess is submitted, so the newest row slides in (not on page load)
   function render() {
     renderHints();
@@ -224,10 +235,12 @@
       right.innerHTML = `<span class="ballwrap">${BALLS[t.sport]}</span>`;
       const km = document.createElement("span"); km.className = "km";
       km.textContent = `${kmBetween(t.loc, target.loc).toLocaleString("en-US")} km`;
-      right.append(km); li.append(n, right); ol.prepend(li);   // newest answer on top, older ones are pushed down
+      const num = document.createElement("span"); num.className = "idx"; num.textContent = idx + 1;
+      li.style.setProperty("--tc", teamAccent(t));
+      right.append(km); li.append(num, n, right); ol.prepend(li);   // newest answer on top, older ones are pushed down
       if (fresh && idx === guesses.length - 1) li.classList.add("new");
     });
-    fresh = false;
+    fresh = false; updateBug();
     $("status").textContent = over ? "" : `Guess ${guesses.length + 1} of ${MAX}`;
     $("submit").disabled = $("guess").disabled = over;
     syncBg();

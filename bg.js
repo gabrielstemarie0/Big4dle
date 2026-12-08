@@ -100,6 +100,7 @@
 const dist = (a, c) => Math.hypot(...[1, 3, 5].map(i => parseInt(a.slice(i, i + 2), 16) - parseInt(c.slice(i, i + 2), 16)));
   function update(n, over, s, team, rival, won) {
     const prevWin = WIN; WIN = won !== false;
+    const wb = document.getElementById("watch"); if (wb) wb.textContent = WIN ? "Watch the winning play" : "Watch how it ended";
     if (team) {
       TM = kitFor(team);
       const r0 = rival ? { c1: rival.c1, c2: rival.c2, c3: rival.c3 } : { c1: "#2f3545", c2: "#9aa3b5", c3: "#d9dde3" };

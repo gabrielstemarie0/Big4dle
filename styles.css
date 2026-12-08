@@ -110,7 +110,8 @@ dialog li{margin:6px 0}
 .top,main,.foot{position:relative;z-index:1;transition:opacity .35s}
 body.watch .top,body.watch main,body.watch .foot{opacity:0;pointer-events:none}
 body.finale main{text-shadow:0 1px 2px rgba(0,0,0,.6)}
-#bgf{position:fixed;inset:0;width:100%;height:100%;z-index:3;pointer-events:none}
+#bgf{position:fixed;inset:0;width:100%;height:100%;z-index:3;pointer-events:none;display:none}
+body.finale #bgf{display:block}   /* only while a winning play is on screen: a full-page layer above the search box can hide the typing cursor on phones */
 
 /* Header: feedback + tools on top, big centred logo and name right above the game */
 .bar{flex-direction:column;align-items:stretch;gap:10px}
@@ -158,3 +159,5 @@ body.watch .origin{opacity:0;pointer-events:none}
 .guesses li.new{animation:guessIn .28s ease-out}
 @keyframes guessIn{from{opacity:0;transform:translateY(-12px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.guesses li.new{animation:none}}
+
+input{caret-color:var(--ink)}

@@ -159,6 +159,8 @@ body.watch .origin{opacity:0;pointer-events:none}
 @keyframes guessIn{from{opacity:0;transform:translateY(-12px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.guesses li.new{animation:none}}
 
+/* The Broadcast look is always dark: set the dark colours here so it never depends on the page's data-theme attribute or the visitor's light/dark setting. */
+:root,:root[data-theme]{--bg:#000000;--surface:#0b0b0b;--ink:#ffffff;--muted:#9a9a9a;--line:#262626;--accent:#ffffff;--on-accent:#000000;--good:#3a9a73;--yellow:#e0b520;--cover:#161616;--focus:#ffffff;color-scheme:dark}
 /* ===== Broadcast look: scorebug, ticker, lower-third label tabs, play-by-play audio bar, past-guesses board, FINAL graphic ===== */
 body{background:#000}
 .tools{width:100%;display:flex;align-items:center;gap:14px;font-size:11px;letter-spacing:.09em;text-transform:uppercase}
